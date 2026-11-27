@@ -204,7 +204,7 @@ fun MusicBrowserScreen(
                     item(key = section.id) {
                         IosText(section.title, style = IosTheme.typography.title2, color = IosTheme.colors.label)
                     }
-                    items(section.entries, key = { "${section.id}:${it.id.value}" }) { entry ->
+                    itemsIndexed(section.entries, key = { index, entry -> "${section.id}:${entry.id.value}:$index" }) { _, entry ->
                         CatalogEntryRow(
                             entry = entry,
                             isSignedIn = isSignedIn,
