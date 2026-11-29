@@ -109,6 +109,7 @@ val androidAppDependenciesModule = module {
     single { ListenTogetherClient(androidContext()) }
     single { ListenTogetherManager(get(), androidContext(), get()) }
     single { JamManager(androidContext(), get(), ValueProvider { getKoin().get() }) }
+    single { com.convx.music.social.SocialManager(androidContext(), get()) }
     single { LyricsProviderRepository(androidContext()) }
     single { LyricsHelper(androidContext(), get(), get()) }
     single { SyncUtils(androidContext(), get(), get(), get()) }

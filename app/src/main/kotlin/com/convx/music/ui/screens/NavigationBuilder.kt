@@ -582,6 +582,24 @@ fun NavGraphBuilder.navigationBuilder(
         com.convx.music.ui.screens.JamScreen(navController)
     }
 
+    sharedComposable("social/friends") {
+        FriendsScreen(navController)
+    }
+
+    sharedComposable(
+        route = "social/chat/{friendId}",
+        arguments = listOf(navArgument("friendId") { type = NavType.StringType }),
+    ) { entry ->
+        FriendChatScreen(navController, entry.arguments?.getString("friendId").orEmpty())
+    }
+
+    sharedComposable(
+        route = "social/party_chat/{code}",
+        arguments = listOf(navArgument("code") { type = NavType.StringType }),
+    ) { entry ->
+        PartyChatScreen(navController, entry.arguments?.getString("code").orEmpty())
+    }
+
     sharedComposable(
         route = "network_browse/{serverId}",
         arguments = listOf(navArgument("serverId") { type = NavType.StringType }),

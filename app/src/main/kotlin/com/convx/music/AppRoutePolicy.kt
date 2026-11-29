@@ -26,11 +26,15 @@ internal object AppRoutePolicy {
         "wrapped",
         "update",
         "listen_together/chat",
+        "social/chat/{friendId}",
+        "social/party_chat/{code}",
     )
     private val routesWithoutPlayer = setOf(
         "wrapped",
         "update",
         "listen_together/chat",
+        "social/chat/{friendId}",
+        "social/party_chat/{code}",
         "login",
         "equalizer",
         "ambient_mode",
@@ -39,6 +43,8 @@ internal object AppRoutePolicy {
         "wrapped",
         "update",
         "listen_together/chat",
+        "social/chat/{friendId}",
+        "social/party_chat/{code}",
         "ambient_mode",
     )
     private val routesWithoutDownloadState = setOf(

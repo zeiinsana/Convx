@@ -1,0 +1,25 @@
+name = "convx-social"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+
+# SQLite-backed Durable Objects: the class that is available on the Workers Free plan.
+[[durable_objects.bindings]]
+name = "USER"
+class_name = "UserDO"
+
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatDO"
+
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "DirectoryDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UserDO", "ChatDO", "DirectoryDO"]
+
+[vars]
+# Free plan allows 50 subrequests per invocation, and presence/profile changes fan out to every
+# friend, so this cap is what keeps one action inside that budget.
+MAX_FRIENDS = "40"

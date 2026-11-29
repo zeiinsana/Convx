@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ import com.convx.music.ui.ios.foundation.iosRowPress
 import com.convx.music.ui.utils.backToMain
 import com.convx.music.viewmodels.HomeViewModel
 import com.convx.music.viewmodels.JamViewModel
+import com.convx.music.viewmodels.SocialViewModel
 import kotlinx.coroutines.delay
 
 private const val CODE_LENGTH = 6
@@ -119,9 +121,9 @@ fun JamScreen(navController: NavController, asTab: Boolean = false) {
 
         val current = session
         if (current == null) {
-            StartParty(viewModel, busy, avatarUrl)
+            StartParty(viewModel, busy, avatarUrl, navController)
         } else {
-            InParty(current, activity, viewModel)
+            InParty(current, activity, viewModel, navController)
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -268,7 +270,7 @@ private fun AvatarStack(members: List<com.convx.music.jam.PartyPreviewMember>) {
 // ---- not in a party -------------------------------------------------------------------------
 
 @Composable
-private fun StartParty(viewModel: JamViewModel, busy: Boolean, avatarUrl: String?) {
+private fun StartParty(viewModel: JamViewModel, busy: Boolean, avatarUrl: String?, navController: NavController) {
     var name by remember { mutableStateOf(viewModel.displayName) }
     var code by remember { mutableStateOf("") }
     var server by remember { mutableStateOf(viewModel.serverUrl) }
@@ -306,6 +308,11 @@ private fun StartParty(viewModel: JamViewModel, busy: Boolean, avatarUrl: String
         color = IosTheme.colors.secondaryLabel,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     )
+
+    val social: SocialViewModel = koinViewModel()
+    val socialState by social.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { social.start() }
+    FriendsEntryRow(badge = socialState.badge) { navController.navigate("social/friends") }
 
     Section(title = null) {
         SwitchRow(
@@ -362,6 +369,8 @@ private fun StartParty(viewModel: JamViewModel, busy: Boolean, avatarUrl: String
 
     Section(title = stringResource(R.string.jam_join_section)) {
         Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            val joinSpacing = 6.sp
+            val joinSpacingDp = with(LocalDensity.current) { joinSpacing.toDp() }
             BasicTextField(
                 value = code,
                 onValueChange = { code = JamManager.codeFrom(it).take(12) },
@@ -370,18 +379,18 @@ private fun StartParty(viewModel: JamViewModel, busy: Boolean, avatarUrl: String
                     color = IosTheme.colors.label,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 6.sp,
+                    letterSpacing = joinSpacing,
                 ),
                 cursorBrush = SolidColor(IosTheme.tint),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp + joinSpacingDp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 decorationBox = { field ->
                     if (code.isEmpty()) Text(
                         stringResource(R.string.jam_code),
                         style = IosTheme.typography.body,
                         color = IosTheme.colors.placeholderText,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(end = joinSpacingDp),
                     )
                     field()
                 },
@@ -474,7 +483,7 @@ private fun StartParty(viewModel: JamViewModel, busy: Boolean, avatarUrl: String
 // ---- in a party -----------------------------------------------------------------------------
 
 @Composable
-private fun InParty(session: JamSession, activity: List<PartyActivity>, viewModel: JamViewModel) {
+private fun InParty(session: JamSession, activity: List<PartyActivity>, viewModel: JamViewModel, navController: NavController) {
     PartyHeader(session, viewModel)
 
     if (session.localPlayback == com.convx.music.jam.JamLocalPlayback.UNAVAILABLE) {
@@ -503,6 +512,7 @@ private fun InParty(session: JamSession, activity: List<PartyActivity>, viewMode
 
     NowPlaying(session)
     Members(session, viewModel)
+    PartyFriendsSections(navController, koinViewModel<SocialViewModel>(), session.code)
 
     if (session.you.isHost) {
         Section(title = stringResource(R.string.jam_settings_section)) {
@@ -592,7 +602,11 @@ private fun PartyHeader(session: JamSession, viewModel: JamViewModel) {
     Spacer(Modifier.height(12.dp))
     Card {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(Modifier.size(8.dp).background(dot, CircleShape))
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -610,19 +624,24 @@ private fun PartyHeader(session: JamSession, viewModel: JamViewModel) {
                     color = IosTheme.colors.secondaryLabel,
                 )
             }
+            val codeSpacing = 8.sp
             Text(
                 session.code,
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 8.sp,
+                letterSpacing = codeSpacing,
+                textAlign = TextAlign.Center,
                 color = IosTheme.colors.label,
-                modifier = Modifier.padding(top = 12.dp, bottom = 18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = with(LocalDensity.current) { codeSpacing.toDp() }, top = 12.dp, bottom = 18.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Equal-width buttons keep the pair centred, and "Copy" -> "Copied" no longer shifts the layout.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = {
                     clipboard.setText(AnnotatedString(session.code))
                     copied = true
-                }) {
+                }, modifier = Modifier.weight(1f)) {
                     SymbolIcon(
                         symbol = sf(if (copied) "checkmark" else "doc.on.doc"),
                         contentDescription = null,
@@ -631,7 +650,7 @@ private fun PartyHeader(session: JamSession, viewModel: JamViewModel) {
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (copied) R.string.jam_copied else R.string.jam_copy))
                 }
-                Button(onClick = {
+                Button(modifier = Modifier.weight(1f), onClick = {
                     val text = context.getString(R.string.jam_share_text, session.code, viewModel.inviteLink(session.code))
                     context.startActivity(
                         Intent.createChooser(
