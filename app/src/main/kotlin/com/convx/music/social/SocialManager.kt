@@ -36,7 +36,7 @@ class SocialManager(
 ) {
     companion object {
         /** Put the address of your deployed friends server here to skip the setup step in the app. */
-        const val DEFAULT_SERVER = ""
+        const val DEFAULT_SERVER = "https://convx-social.zeiinminee.workers.dev"
 
         private const val RECONNECT_MIN_MS = 2_000L
         private const val RECONNECT_MAX_MS = 30_000L
